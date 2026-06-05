@@ -1,0 +1,11 @@
+name: base_project
+description: Generates the base Flutter project structure.
+
+version: 0.1.0+1
+
+vars:
+  project_name:
+    type: string
+    description: Project name in snake_case.
+    default: snow_app
+    prompt: What is the project name?

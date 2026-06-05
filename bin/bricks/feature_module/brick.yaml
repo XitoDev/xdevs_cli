@@ -1,0 +1,16 @@
+name: feature_module
+description: Generates the clean structure for a new feature.
+
+version: 0.1.0+1
+
+vars:
+  project_name:
+    type: string
+    description: Project name in snake_case.
+    default: snow_app
+    prompt: What is the project name?
+  feature_name:
+    type: string
+    description: Feature name (ej. budget, auth, household)
+    default: home
+    prompt: How is the feature called?
