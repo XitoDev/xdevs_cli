@@ -8,7 +8,9 @@ import 'package:xdevs_cli/src/version.dart';
 
 const executableName = 'xdevs_cli';
 const packageName = 'xdevs_cli';
-const description = 'A Very Good Project created by Very Good CLI.';
+const description =
+    'A Flutter Command-Line Interface for Flutter projects setup created '
+    'by XitoDev.';
 
 /// {@template xdevs_cli_command_runner}
 /// A [CommandRunner] for the CLI.

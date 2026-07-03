@@ -1,47 +1,48 @@
 ## {{project_name.snakeCase()}}
 
-## Dependencies
+## Starter Dependencies
 
-Dependencias principales instaladas por este proyecto (enlaces a pub.dev):
-
-- [args](https://pub.dev/packages/args)
-- [cli_completion](https://pub.dev/packages/cli_completion)
-- [mason](https://pub.dev/packages/mason)
-- [mason_logger](https://pub.dev/packages/mason_logger)
-- [path](https://pub.dev/packages/path)
-- [pub_updater](https://pub.dev/packages/pub_updater)
-
-Dependencias de desarrollo:
-
+- [flutter_riverpod](https://pub.dev/packages/flutter_riverpod)
+- [freezed_annotation](https://pub.dev/packages/freezed_annotation)
+- [go_router](https://pub.dev/packages/go_router)
+- [json_annotation](https://pub.dev/packages/json_annotation)
+- [riverpod_annotation](https://pub.dev/packages/riverpod_annotation)
 - [build_runner](https://pub.dev/packages/build_runner)
-- [build_verify](https://pub.dev/packages/build_verify)
-- [build_version](https://pub.dev/packages/build_version)
-- [mocktail](https://pub.dev/packages/mocktail)
-- [test](https://pub.dev/packages/test)
-- [very_good_analysis](https://pub.dev/packages/very_good_analysis)
+- [flutter_lints](https://pub.dev/packages/flutter_lints)
+- [freezed](https://pub.dev/packages/freezed)
+- [json_serializable](https://pub.dev/packages/json_serializable)
+- [riverpod_generator](https://pub.dev/packages/riverpod_generator)
+
 
 ## Next steps
 
-Después de crear un proyecto con `xdevs_cli create <project_name>`, puedes ejecutar los siguientes comandos:
+After creating a project with `xdevs_cli create <project_name>`, run the following commands:
 
 ```sh
-# Entrar al proyecto
+# Enter the project
 cd <project_name>
 
-# Ejecutar la app
+# Run the app
 flutter run
 
-# Crear una nueva feature dentro del proyecto (desde la raíz del proyecto o pasando --directory):
-# Sintaxis: xdevs_cli create feature <feature_name>
-# Ejemplo:
+# Create a new feature inside the project (from the project root or by passing --directory):
+# Usage: xdevs_cli create feature <feature_name>
+# Example:
+
+# Create a single feature
 xdevs_cli create feature my_new_feature
 
-# Abre el proyecto en tu editor (opcional)
+# Create multiple features (comma-separated). Existing features will be skipped and reported:
+xdevs_cli create feature feature_one,feature_two,feature_three
+
+# Open the project in your editor (optional)
 # code .
 ```
 
-Si prefieres el alias corto para la subcomando de feature, también puedes usar:
+If you prefer the short alias for the feature subcommand, you can also use:
 
 ```sh
 xdevs_cli create f my_new_feature
 ```
+
+Happy coding! 🚀

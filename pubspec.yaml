@@ -1,7 +1,15 @@
 name: xdevs_cli
-description: A Very Good Project created by Very Good CLI.
+description: A Flutter Command-Line Interface for Flutter projects setup created by XitoDev.
 version: 0.0.1
 publish_to: none
+repository: https://github.com/XitoDev/xdevs_cli
+topics: 
+  - cli
+  - flutter
+  - template
+  - boilerplate
+  - codegen
+
 
 environment:
   sdk: ^3.11.0
