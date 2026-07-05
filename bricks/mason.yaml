@@ -1,0 +1,5 @@
+bricks:
+  feature_module:
+    path: ./feature_module
+  base_project:
+    path: ./base_project

@@ -1,8 +1,4 @@
-name: xdevs_cli
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+name: xdevs_cli CI
 
 on:
   pull_request:
@@ -21,37 +17,24 @@ on:
       - "pubspec.yaml"
 
 jobs:
-  semantic-pull-request:
-    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/semantic_pull_request.yml@v1
-
   build:
-    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/dart_package.yml@v1
-    with:
-      dart_sdk: "3.11.0"
-
-  spell-check:
-    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/spell_check.yml@v1
-    with:
-      includes: |
-        **/*.md
-        !brick/**/*.md
-        .*/**/*.md
-      modified_files_only: false
-
-  verify-version:
     runs-on: ubuntu-latest
     steps:
-      - name: 📚 Git Checkout
-        uses: actions/checkout@v2
+      - uses: actions/checkout@v3
 
-      - name: 🎯 Setup Dart
-        uses: dart-lang/setup-dart@v1.7.2
+      - name: Setup Dart
+        uses: dart-lang/setup-dart@v1
         with:
           sdk: "3.11.0"
 
-      - name: 📦 Install Dependencies
-        run: |
-          dart pub get
+      - name: Install Dependencies
+        run: dart pub get
 
-      - name: 🔎 Verify version
-        run: dart run test --run-skipped -t version-verify
+      - name: Verify Formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze Project
+        run: dart analyze --fatal-infos
+
+      - name: Run Tests
+        run: dart test

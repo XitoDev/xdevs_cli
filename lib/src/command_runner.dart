@@ -41,6 +41,8 @@ class XdevsCliCommandRunner extends CompletionCommandRunner<int> {
     // Add sub commands
     addCommand(ConfigCommand(logger: _logger));
     addCommand(CreateCommand(logger: _logger));
+    addCommand(CreateFeatureCommand(logger: _logger, commandName: 'feature'));
+    addCommand(CreateFeatureCommand(logger: _logger, commandName: 'f'));
     addCommand(UpdateCommand(logger: _logger, pubUpdater: _pubUpdater));
   }
 
