@@ -58,9 +58,10 @@ class ConfigCommand extends Command<int> {
     final config = CliConfig(org: org, platforms: platforms);
     await _configStore.write(config);
 
-    _logger..success('Defaults saved.')
-    ..info('  org: ${config.org}')
-    ..info('  platforms: ${config.platforms}');
+    _logger
+      ..success('Defaults saved.')
+      ..info('  org: ${config.org}')
+      ..info('  platforms: ${config.platforms}');
     return ExitCode.success.code;
   }
 }
