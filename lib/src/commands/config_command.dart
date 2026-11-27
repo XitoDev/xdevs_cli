@@ -18,6 +18,17 @@ class ConfigCommand extends Command<int> {
         'platforms',
         abbr: 'p',
         help: 'Default comma-separated platforms to save.',
+      )
+      ..addOption(
+        'directory',
+        abbr: 'd',
+        help: 'Default directory where projects will be created.',
+      )
+      ..addOption(
+        'state-management',
+        abbr: 's',
+        help: 'Default state management (riverpod, bloc, cubit).',
+        allowed: ['riverpod', 'bloc', 'cubit'],
       );
   }
 
@@ -41,6 +52,8 @@ class ConfigCommand extends Command<int> {
 
     final orgArg = argResults?['org'] as String?;
     final platformsArg = argResults?['platforms'] as String?;
+    final directoryArg = argResults?['directory'] as String?;
+    final smArg = argResults?['state-management'] as String?;
 
     final org = orgArg != null && orgArg.trim().isNotEmpty
         ? orgArg.trim()
@@ -55,13 +68,39 @@ class ConfigCommand extends Command<int> {
               )
               .trim();
 
-    final config = CliConfig(org: org, platforms: platforms);
+    final directory = directoryArg != null && directoryArg.trim().isNotEmpty
+        ? directoryArg.trim()
+        : _logger
+              .prompt(
+                'Default project directory',
+                defaultValue: currentConfig.defaultDirectory ?? '',
+              )
+              .trim();
+
+    final smString = smArg != null && smArg.trim().isNotEmpty
+        ? smArg.trim()
+        : _logger
+              .prompt(
+                'Default state management (riverpod, bloc, cubit)',
+                defaultValue: currentConfig.stateManagement.name,
+              )
+              .trim();
+
+    final config = CliConfig(
+      org: org,
+      platforms: platforms,
+      defaultDirectory: directory.isEmpty ? null : directory,
+      stateManagement: StateManagement.fromString(smString),
+      isFirstRun: false,
+    );
     await _configStore.write(config);
 
     _logger
       ..success('Defaults saved.')
       ..info('  org: ${config.org}')
-      ..info('  platforms: ${config.platforms}');
+      ..info('  platforms: ${config.platforms}')
+      ..info('  default directory: ${config.defaultDirectory ?? '(not set)'}')
+      ..info('  state management: ${config.stateManagement.name}');
     return ExitCode.success.code;
   }
 }

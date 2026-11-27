@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:mason_logger/mason_logger.dart';
@@ -6,6 +7,21 @@ import 'package:mason_logger/mason_logger.dart';
 /// specifically focused on Flutter and Dart CLI operations.
 class ProcessRunner {
   const ProcessRunner();
+
+  /// Returns the Flutter version information.
+  Future<Map<String, dynamic>?> getFlutterVersion() async {
+    final result = await run(
+      'flutter',
+      ['--version', '--machine'],
+      workingDirectory: Directory.current.path,
+    );
+    if (result.exitCode != 0) return null;
+    try {
+      return jsonDecode(result.stdout.toString()) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Runs a process and returns the [ProcessResult].
   Future<ProcessResult> run(
@@ -73,13 +89,19 @@ class ProcessRunner {
     );
   }
 
-  /// Runs `dart run build_runner build -d`.
+  /// Runs `flutter pub run build_runner build --delete-conflicting-outputs`.
   Future<ProcessResult> runBuildRunner({
     required String workingDirectory,
   }) {
     return run(
-      'dart',
-      const <String>['run', 'build_runner', 'build', '-d'],
+      'flutter',
+      const <String>[
+        'pub',
+        'run',
+        'build_runner',
+        'build',
+        '--delete-conflicting-outputs',
+      ],
       workingDirectory: workingDirectory,
     );
   }

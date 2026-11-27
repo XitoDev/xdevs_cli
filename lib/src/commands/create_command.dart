@@ -5,6 +5,7 @@ import 'package:args/command_runner.dart';
 import 'package:mason/mason.dart';
 import 'package:mason_logger/mason_logger.dart';
 import 'package:path/path.dart' as p;
+import 'package:xdevs_cli/src/config/cli_config.dart';
 import 'package:xdevs_cli/src/config/cli_config_store.dart';
 import 'package:xdevs_cli/src/core/mason_service.dart';
 import 'package:xdevs_cli/src/core/process_runner.dart';
@@ -42,6 +43,22 @@ class CreateCommand extends Command<int> {
       ..addOption(
         'directory',
         help: 'Base directory where the Flutter project will be created.',
+      )
+      ..addFlag(
+        'wd',
+        negatable: false,
+        help: 'Create the project in the current working directory (ignores config).',
+      )
+      ..addOption(
+        'state-management',
+        abbr: 's',
+        help: 'State management to use (riverpod, bloc, cubit).',
+        allowed: ['riverpod', 'bloc', 'cubit'],
+      )
+      ..addOption(
+        'ui',
+        help: 'UI library to use (material, cupertino).',
+        allowed: ['material', 'cupertino'],
       )
       ..addOption(
         'description',
@@ -97,24 +114,55 @@ class CreateCommand extends Command<int> {
     }
 
     final directoryArg = _stringArg('directory');
-    final baseDirectory = directoryArg == null
-        ? Directory.current
-        : Directory(p.normalize(directoryArg));
+    final useWd = argResults?['wd'] == true;
+
+    if (directoryArg != null && useWd) {
+      _logger.err(
+        'Cannot use both "--directory" and "--wd" at the same time.',
+      );
+      return ExitCode.usage.code;
+    }
+
+    final existingConfig =
+        await _configStore.read() ??
+        const CliConfig(
+          org: 'com.example',
+          platforms: 'android,ios,linux,macos,web,windows',
+        );
+
+    final Directory baseDirectory;
+    if (useWd) {
+      baseDirectory = Directory.current;
+    } else if (directoryArg != null) {
+      baseDirectory = Directory(p.absolute(p.normalize(directoryArg)));
+    } else if (existingConfig.defaultDirectory != null) {
+      baseDirectory =
+          Directory(p.absolute(p.normalize(existingConfig.defaultDirectory!)));
+    } else {
+      baseDirectory = Directory.current;
+    }
 
     if (!baseDirectory.existsSync()) {
       _logger.err('Base directory does not exist: ${baseDirectory.path}');
       return ExitCode.usage.code;
     }
 
-    final existingConfig = await _configStore.read();
-    final org = _stringArg('org') ?? existingConfig?.org ?? 'com.example';
-    final platforms =
-        _stringArg('platforms') ??
-        existingConfig?.platforms ??
-        'android,ios,linux,macos,web,windows';
+    final org = _stringArg('org') ?? existingConfig.org;
+    final platforms = _stringArg('platforms') ?? existingConfig.platforms;
     final description =
         _stringArg('description') ??
         'A new Flutter project made with xdevs-cli.';
+
+    final smArg = _stringArg('state-management');
+    final stateManagement =
+        smArg != null
+            ? StateManagement.fromString(smArg)
+            : existingConfig.stateManagement;
+
+    final uiArg = _stringArg('ui');
+    final flutterVersionInfo = await _processRunner.getFlutterVersion();
+    final frameworkVersion = flutterVersionInfo?['frameworkVersion'] as String?;
+    final isNewFlutter = _isVersionGreaterOrEqual(frameworkVersion, '3.47.0');
 
     final targetDirectory = Directory(
       p.normalize(p.join(baseDirectory.path, normalizedProjectName)),
@@ -145,6 +193,8 @@ class CreateCommand extends Command<int> {
       await _masonService.generateBaseProject(
         targetDirectory: targetDirectory,
         projectName: normalizedProjectName,
+        stateManagement: stateManagement,
+        uiLibrary: isNewFlutter ? uiArg : null,
       );
     } on Exception catch (error) {
       templateProgress.fail();
@@ -153,12 +203,29 @@ class CreateCommand extends Command<int> {
     }
     templateProgress.complete('Applied project template');
 
-    final dependenciesProgress = _logger.progress(
-      'Adding common dependencies',
-    );
+    final dependenciesProgress = _logger.progress('Adding dependencies');
+    final dependencies = List<String>.from(commonDependencies);
+    if (stateManagement == StateManagement.bloc) {
+      dependencies.add('flutter_bloc');
+      dependencies.add('bloc');
+    } else if (stateManagement == StateManagement.cubit) {
+      dependencies.add('flutter_bloc');
+      dependencies.add('bloc');
+    }
+    // Remove riverpod if not used
+    if (stateManagement != StateManagement.riverpod) {
+      dependencies.remove('flutter_riverpod');
+      dependencies.remove('riverpod_annotation');
+    }
+
+    if (isNewFlutter && uiArg != null) {
+      if (uiArg == 'material') dependencies.add('material_ui');
+      if (uiArg == 'cupertino') dependencies.add('cupertino_ui');
+    }
+
     final dependenciesResult = await _processRunner.addPackages(
       workingDirectory: targetDirectory.path,
-      packageNames: commonDependencies,
+      packageNames: dependencies,
     );
     if (dependenciesResult.exitCode != ExitCode.success.code) {
       dependenciesProgress.fail();
@@ -170,14 +237,17 @@ class CreateCommand extends Command<int> {
       );
       return dependenciesResult.exitCode;
     }
-    dependenciesProgress.complete('Added common dependencies');
+    dependenciesProgress.complete('Added dependencies');
 
-    final devDependenciesProgress = _logger.progress(
-      'Adding common dev dependencies',
-    );
+    final devDependenciesProgress = _logger.progress('Adding dev dependencies');
+    final devDependencies = List<String>.from(commonDevDependencies);
+    if (stateManagement != StateManagement.riverpod) {
+      devDependencies.remove('riverpod_generator');
+    }
+
     final devDependenciesResult = await _processRunner.addPackages(
       workingDirectory: targetDirectory.path,
-      packageNames: commonDevDependencies,
+      packageNames: devDependencies,
       devDependency: true,
     );
     if (devDependenciesResult.exitCode != ExitCode.success.code) {
@@ -190,7 +260,7 @@ class CreateCommand extends Command<int> {
       );
       return devDependenciesResult.exitCode;
     }
-    devDependenciesProgress.complete('Added common dev dependencies');
+    devDependenciesProgress.complete('Added dev dependencies');
 
     final buildRunnerProgress = _logger.progress('Running build_runner');
     final buildRunnerResult = await _processRunner.runBuildRunner(
@@ -203,17 +273,61 @@ class CreateCommand extends Command<int> {
     }
     buildRunnerProgress.complete('Generated code');
 
-    _logger
-      ..success('Project "$normalizedProjectName" created successfully.')
-      ..info('Next steps:')
-      ..info('  cd ${targetDirectory.path}')
-      ..info('  flutter run')
-      ..info('')
-      ..info('  # Create a new feature inside the project:')
-      ..info('  xdevs_cli feature <feature_name>')
-      ..info('  # Short alias:')
-      ..info('  xdevs_cli f <feature_name>');
+    _showStylizedSummary(normalizedProjectName, targetDirectory.path);
+
     return ExitCode.success.code;
+  }
+
+  void _showStylizedSummary(String projectName, String path) {
+    _logger
+      ..info('')
+      ..info(lightCyan.wrap(styleBold.wrap('Created a xdevs project! 🚀')))
+      ..info('  • To get started refer to README.md')
+      ..info('  • Your project code is in $path')
+      ..info('')
+      ..info(
+        lightGray.wrap(
+          '+----------------------------------------------------------------+',
+        ),
+      )
+      ..info(
+        '| Visit ${lightCyan.wrap('https://xitodev.indevs.in')} to discover more projects  |',
+      )
+      ..info(
+        '| open source and other interesting things.                      |',
+      )
+      ..info('|                                                                |')
+      ..info(
+        '| ${styleItalic.wrap('Thank you for using xdevs_cli! Made with ❤️ by XitoDev')}    |',
+      )
+      ..info(
+        lightGray.wrap(
+          '+----------------------------------------------------------------+',
+        ),
+      )
+      ..info('')
+      ..info('Next steps:')
+      ..info('  ${lightCyan.wrap('cd $path')}')
+      ..info('  ${lightCyan.wrap('flutter run')}');
+  }
+
+  bool _isVersionGreaterOrEqual(String? current, String target) {
+    if (current == null || current.isEmpty) return false;
+    try {
+      final currentClean = current.split(RegExp(r'[^0-9.]')).first;
+      final targetClean = target.split(RegExp(r'[^0-9.]')).first;
+      final currentParts = currentClean.split('.').map(int.parse).toList();
+      final targetParts = targetClean.split('.').map(int.parse).toList();
+      for (var i = 0; i < 3; i++) {
+        final currentPart = i < currentParts.length ? currentParts[i] : 0;
+        final targetPart = i < targetParts.length ? targetParts[i] : 0;
+        if (currentPart > targetPart) return true;
+        if (currentPart < targetPart) return false;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   bool _isValidProjectName(String value) {

@@ -4,6 +4,8 @@ import 'package:args/args.dart';
 import 'package:args/command_runner.dart';
 import 'package:mason_logger/mason_logger.dart';
 import 'package:path/path.dart' as p;
+import 'package:xdevs_cli/src/config/cli_config.dart';
+import 'package:xdevs_cli/src/config/cli_config_store.dart';
 import 'package:xdevs_cli/src/core/mason_service.dart';
 
 /// {@template create_feature_command}
@@ -14,18 +16,28 @@ class CreateFeatureCommand extends Command<int> {
   CreateFeatureCommand({
     required Logger logger,
     required String commandName,
+    CliConfigStore? configStore,
     MasonService? masonService,
   }) : _logger = logger,
        _commandName = commandName,
+       _configStore = configStore ?? CliConfigStore(),
        _masonService = masonService ?? const MasonService() {
-    argParser.addOption(
-      'directory',
-      help: 'Base directory used to locate an existing Flutter project.',
-    );
+    argParser
+      ..addOption(
+        'directory',
+        help: 'Base directory used to locate an existing Flutter project.',
+      )
+      ..addOption(
+        'state-management',
+        abbr: 's',
+        help: 'State management to use for the feature (riverpod, bloc, cubit).',
+        allowed: ['riverpod', 'bloc', 'cubit'],
+      );
   }
 
   final Logger _logger;
   final String _commandName;
+  final CliConfigStore _configStore;
   final MasonService _masonService;
 
   @override
@@ -116,6 +128,19 @@ Examples:
       return ExitCode.data.code;
     }
 
+    final existingConfig =
+        await _configStore.read() ??
+        const CliConfig(
+          org: 'com.example',
+          platforms: 'android,ios,linux,macos,web,windows',
+        );
+
+    final smArg = _stringArgFrom(featureResults, 'state-management');
+    final stateManagement =
+        smArg != null
+            ? StateManagement.fromString(smArg)
+            : existingConfig.stateManagement;
+
     var createdCount = 0;
     final skipped = <String>[];
     final invalid = <String>[];
@@ -149,6 +174,7 @@ Examples:
           targetDirectory: projectRoot,
           projectName: projectName,
           featureName: featureName,
+          stateManagement: stateManagement,
         );
       } on Exception catch (error) {
         generateProgress.fail();

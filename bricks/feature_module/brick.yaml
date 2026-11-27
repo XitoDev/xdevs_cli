@@ -14,3 +14,7 @@ vars:
     description: Feature name (ej. budget, auth, household)
     default: home
     prompt: How is the feature called?
+  state_management:
+    type: string
+    description: State management to use (riverpod, bloc, cubit).
+    default: riverpod

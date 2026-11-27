@@ -4,6 +4,8 @@ import 'package:cli_completion/cli_completion.dart';
 import 'package:mason_logger/mason_logger.dart';
 import 'package:pub_updater/pub_updater.dart';
 import 'package:xdevs_cli/src/commands/commands.dart';
+import 'package:xdevs_cli/src/config/cli_config.dart';
+import 'package:xdevs_cli/src/config/cli_config_store.dart';
 import 'package:xdevs_cli/src/version.dart';
 
 const executableName = 'xdevs_cli';
@@ -115,6 +117,17 @@ class XdevsCliCommandRunner extends CompletionCommandRunner<int> {
       _logger.info(packageVersion);
       exitCode = ExitCode.success.code;
     } else {
+      final configStore = CliConfigStore();
+      final config = await configStore.read() ??
+          const CliConfig(
+            org: 'com.example',
+            platforms: 'android,ios,linux,macos,web,windows',
+          );
+
+      if (config.isFirstRun) {
+        _showWelcomeMessage();
+        await configStore.write(config.copyWith(isFirstRun: false));
+      }
       exitCode = await super.runCommand(topLevelResults);
     }
 
@@ -145,5 +158,24 @@ Run ${lightCyan.wrap('$executableName update')} to update''');
     } on Exception catch (_) {
       _logger.err('Failed to check for updates.');
     }
+  }
+
+  void _showWelcomeMessage() {
+    _logger
+      ..info('')
+      ..info(lightCyan.wrap(styleBold.wrap('🚀 Welcome to xdevs_cli!')))
+      ..info('')
+      ..info(
+        'Thank you for installing ${lightCyan.wrap('xdevs_cli')}. '
+        'This tool will help you set up Flutter projects with a solid architecture.',
+      )
+      ..info('')
+      ..info(
+        'Get started by running: '
+        '${lightCyan.wrap('xdevs_cli create <project_name>')}',
+      )
+      ..info('')
+      ..info(styleDim.wrap('Made with ❤️ by XitoDev'))
+      ..info('');
   }
 }

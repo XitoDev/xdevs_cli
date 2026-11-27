@@ -39,9 +39,25 @@ void main() {
 
       when(() => logger.progress(any())).thenReturn(progress);
 
+      when(() => processRunner.getFlutterVersion()).thenAnswer(
+        (_) async => {
+          'frameworkVersion': '3.47.0',
+          'channel': 'stable',
+          'repositoryUrl': 'https://github.com/flutter/flutter.git',
+          'frameworkRevision': 'unknown',
+          'frameworkCommitDate': 'unknown',
+          'engineRevision': 'unknown',
+          'dartSdkVersion': '3.11.0',
+          'devToolsVersion': 'unknown',
+          'flutterRoot': 'unknown',
+        },
+      );
+
       when(() => configStore.read()).thenAnswer(
-        (_) async =>
-            const CliConfig(org: 'com.example', platforms: 'android,ios'),
+        (_) async => const CliConfig(
+          org: 'com.example',
+          platforms: 'android,ios',
+        ),
       );
 
       when(
@@ -58,6 +74,8 @@ void main() {
         () => masonService.generateBaseProject(
           targetDirectory: any(named: 'targetDirectory'),
           projectName: any(named: 'projectName'),
+          stateManagement: any(named: 'stateManagement'),
+          uiLibrary: any(named: 'uiLibrary'),
         ),
       ).thenAnswer((_) async {});
 
@@ -88,6 +106,7 @@ void main() {
 
     setUpAll(() {
       registerFallbackValue(Directory.current);
+      registerFallbackValue(StateManagement.riverpod);
     });
 
     test('can be instantiated without explicit injected deps', () {
@@ -169,6 +188,8 @@ void main() {
         () => masonService.generateBaseProject(
           targetDirectory: any(named: 'targetDirectory'),
           projectName: 'valid_name',
+          stateManagement: any(named: 'stateManagement'),
+          uiLibrary: any(named: 'uiLibrary'),
         ),
       ).called(1);
       verify(
@@ -190,7 +211,7 @@ void main() {
         ),
       ).called(1);
       verify(
-        () => logger.success(any(that: contains('created successfully'))),
+        () => logger.info(any(that: contains('Created a xdevs project!'))),
       ).called(1);
 
       tempDir.deleteSync(recursive: true);
@@ -231,6 +252,8 @@ void main() {
         () => masonService.generateBaseProject(
           targetDirectory: any(named: 'targetDirectory'),
           projectName: any(named: 'projectName'),
+          stateManagement: any(named: 'stateManagement'),
+          uiLibrary: any(named: 'uiLibrary'),
         ),
       ).thenThrow(Exception('mason error'));
 

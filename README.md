@@ -1,4 +1,4 @@
-## xdevs_cli
+## xdevs_cli 🚀
 
 [![License: MIT][license_badge]][license_link]
 
@@ -10,10 +10,11 @@ A Flutter Command-Line Interface designed by [XitoDev](https://github.com/XitoDe
 
 When you generate a project with `xdevs_cli`, it comes pre-configured with:
 
-- **State Management**: [Riverpod](https://pub.dev/packages/flutter_riverpod)
-- **Routing**: [GoRouter](https://pub.dev/packages/go_router)
-- **Code Generation & Data Models**: [Dart Mappable](https://pub.dev/packages/dart_mappable)
+- **State Management**: [Riverpod](https://pub.dev/packages/flutter_riverpod), [Bloc](https://pub.dev/packages/flutter_bloc) or [Cubit](https://pub.dev/packages/flutter_bloc).
+- **Routing**: [GoRouter](https://pub.dev/packages/go_router).
+- **Code Generation & Data Models**: [Dart Mappable](https://pub.dev/packages/dart_mappable).
 - **Linter**: Strictly follows Very Good Analysis rules.
+- **Flutter 3.47+ Support**: Native support for standalone `material_ui` and `cupertino_ui` packages.
 
 ## Getting Started 🚀
 
@@ -27,20 +28,33 @@ dart pub global activate xdevs_cli
 
 ### Create a new project
 
-This command creates a complete Flutter app configured with Riverpod, GoRouter, and Dart Mappable.
+This command creates a complete Flutter app with your preferred configuration.
 
 ```sh
 xdevs_cli create my_app
 ```
 
-### Create new features
+**Options:**
+- `--directory`: Base directory where the project will be created.
+- `--wd`: Create the project in the current working directory (ignores configuration).
+- `--state-management` / `-s`: Choose between `riverpod` (default), `bloc`, or `cubit`.
+- `--ui`: For Flutter 3.47+, choose between `material` or `cupertino` to use the new standalone UI packages.
+- `--platforms` / `-p`: Comma-separated list of platforms.
+- `--org` / `-o`: Reverse-domain organization name.
 
-Navigate to your project (or any folder inside it) and create one or multiple features at once. This scaffolds the Domain, Data, and Presentation layers for you.
+### Configuration
+
+Set default values for your projects to speed up your workflow.
 
 ```sh
-# Enter the project
-cd my_app
+xdevs_cli config
+```
 
+### Create new features
+
+Scaffold the Domain, Data, and Presentation layers for a new feature.
+
+```sh
 # Create a single feature
 xdevs_cli feature settings
 
@@ -55,12 +69,10 @@ xdevs_cli f orders
 
 ## Running Tests 🧪
 
-To run all unit tests with coverage:
+To run all unit tests:
 
 ```sh
-dart pub global activate coverage
-dart test --coverage=coverage
-dart pub global run coverage:format_coverage --lcov --in=coverage --out=coverage/lcov.info
+dart test
 ```
 
 ---

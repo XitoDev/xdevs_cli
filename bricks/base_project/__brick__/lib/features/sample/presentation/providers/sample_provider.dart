@@ -11,8 +11,6 @@ class Sample extends _$Sample {
   @override
   FutureOr<SampleViewModel> build() async {
     final repository = ref.read(sampleDataRepositoryProvider);
-    // You can use repository data to populate the viewmodel
-    // final sampleData = await repository.getSampleData();
     return const SampleViewModel();
   }
 }

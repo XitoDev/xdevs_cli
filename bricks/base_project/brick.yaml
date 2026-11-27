@@ -9,3 +9,11 @@ vars:
     description: Project name in snake_case.
     default: snow_app
     prompt: What is the project name?
+  state_management:
+    type: string
+    description: State management to use (riverpod, bloc, cubit).
+    default: riverpod
+  ui_library:
+    type: string
+    description: UI library to use (material, cupertino).
+    default: ""
