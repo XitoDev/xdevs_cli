@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.0 (2026-11-29)
+
+
+### Features
+
+* ship compilable Flutter boilerplate and agent manifest ([ccd96e7](https://github.com/XitoDev/xdevs_cli/commit/ccd96e705c7560aca46ec4485359bd3d436963b3))
+* ship compilable Flutter boilerplate and agent manifest ([b279c08](https://github.com/XitoDev/xdevs_cli/commit/b279c08c9fa843a579a8be60bd5f0255e03a38b0))
+
+
+### Bug Fixes
+
+* normalize brick line endings for bundle generation ([6d0b988](https://github.com/XitoDev/xdevs_cli/commit/6d0b98818fc0a497e0e3c056762a6d2c1969b239))
+
 ## 0.1.0
 
 - Fixed generated projects so they compile and analyze cleanly with `material_ui`, `cupertino_ui`, Riverpod and `minimal_mvn`.
