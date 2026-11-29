@@ -91,7 +91,7 @@ final featureModuleBundle = MasonBundle.fromJson(<String, dynamic>{
       "path":
           "lib/features/{{feature_name.snakeCase()}}/presentation/widgets/widgets.dart",
       "data":
-          "Ly8gRXhwb3J0IHdpZGdldHMgdG8gYmUgdXNlZCBpbiB0aGUgZmVhdHVyZQ0KLy8gSXQncyBub3QgY29tbW9uIHRvIGV4cG9ydCBpbnRlcm5hbCB3aWRnZXRzIG91dHNpZGUgb2YgdGhlIHByZXNlbnRhdGlvbiBsYXllcg0KLy8gVGhpcyBmaWxlIGlzIHVzZWZ1bCBmb3Igdmlld3MgdGhhdCBuZWVkIHRvIGFjY2VzcyBtdWx0aXBsZSB3aWRnZXRzIHdpdGhvdXQNCi8vIGltcG9ydGluZyB0aGVtIGluZGl2aWR1YWxseQ0K",
+          "Ly8gRXhwb3J0IHdpZGdldHMgdG8gYmUgdXNlZCBpbiB0aGUgZmVhdHVyZQovLyBJdCdzIG5vdCBjb21tb24gdG8gZXhwb3J0IGludGVybmFsIHdpZGdldHMgb3V0c2lkZSBvZiB0aGUgcHJlc2VudGF0aW9uIGxheWVyCi8vIFRoaXMgZmlsZSBpcyB1c2VmdWwgZm9yIHZpZXdzIHRoYXQgbmVlZCB0byBhY2Nlc3MgbXVsdGlwbGUgd2lkZ2V0cyB3aXRob3V0Ci8vIGltcG9ydGluZyB0aGVtIGluZGl2aWR1YWxseQo=",
       "type": "text",
     },
     {

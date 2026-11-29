@@ -15,7 +15,7 @@ final baseProjectBundle = MasonBundle.fromJson(<String, dynamic>{
     {
       "path": "lib/core/constants/strings.dart",
       "data":
-          "Y29uc3QgYXBwTmFtZSA9ICd7e3Byb2plY3RfbmFtZS5wYXNjYWxDYXNlKCl9fSc7DQo=",
+          "Y29uc3QgYXBwTmFtZSA9ICd7e3Byb2plY3RfbmFtZS5wYXNjYWxDYXNlKCl9fSc7Cg==",
       "type": "text",
     },
     {"path": "lib/core/di/.gitkeep", "data": "", "type": "text"},
@@ -119,7 +119,7 @@ final baseProjectBundle = MasonBundle.fromJson(<String, dynamic>{
     {
       "path": "lib/features/sample/presentation/widgets/widgets.dart",
       "data":
-          "Ly8gRXhwb3J0IHdpZGdldHMgdG8gYmUgdXNlZCBpbiB0aGUgZmVhdHVyZQ0KLy8gSXQncyBub3QgY29tbW9uIHRvIGV4cG9ydCBpbnRlcm5hbCB3aWRnZXRzIG91dHNpZGUgb2YgdGhlIHByZXNlbnRhdGlvbiBsYXllcg0KLy8gVGhpcyBmaWxlIGlzIHVzZWZ1bCBmb3Igdmlld3MgdGhhdCBuZWVkIHRvIGFjY2VzcyBtdWx0aXBsZSB3aWRnZXRzIHdpdGhvdXQNCi8vIGltcG9ydGluZyB0aGVtIGluZGl2aWR1YWxseQ0K",
+          "Ly8gRXhwb3J0IHdpZGdldHMgdG8gYmUgdXNlZCBpbiB0aGUgZmVhdHVyZQovLyBJdCdzIG5vdCBjb21tb24gdG8gZXhwb3J0IGludGVybmFsIHdpZGdldHMgb3V0c2lkZSBvZiB0aGUgcHJlc2VudGF0aW9uIGxheWVyCi8vIFRoaXMgZmlsZSBpcyB1c2VmdWwgZm9yIHZpZXdzIHRoYXQgbmVlZCB0byBhY2Nlc3MgbXVsdGlwbGUgd2lkZ2V0cyB3aXRob3V0Ci8vIGltcG9ydGluZyB0aGVtIGluZGl2aWR1YWxseQo=",
       "type": "text",
     },
     {
@@ -130,12 +130,12 @@ final baseProjectBundle = MasonBundle.fromJson(<String, dynamic>{
     {
       "path": "lib/features/shared/shared.dart",
       "data":
-          "Ly8gRXhwb3J0IHdpZGdldHMgYW5kIGhlbHBlcnMgdGhhdCBhcmUgc2hhcmVkIGFjcm9zcyBmZWF0dXJlcw0K",
+          "Ly8gRXhwb3J0IHdpZGdldHMgYW5kIGhlbHBlcnMgdGhhdCBhcmUgc2hhcmVkIGFjcm9zcyBmZWF0dXJlcwo=",
       "type": "text",
     },
     {
       "path": "lib/features/shared/widgets/.gitkeep",
-      "data": "Ly8gRXhwb3J0IHNoYXJlZCB3aWRnZXRzDQo=",
+      "data": "Ly8gRXhwb3J0IHNoYXJlZCB3aWRnZXRzCg==",
       "type": "text",
     },
     {

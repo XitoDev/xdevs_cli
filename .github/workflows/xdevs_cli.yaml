@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/xdevs_cli.yaml"
+      - ".gitattributes"
       - "analysis_options.yaml"
       - "bricks/**"
       - "lib/**"
@@ -14,6 +15,7 @@ on:
       - main
     paths:
       - ".github/workflows/xdevs_cli.yaml"
+      - ".gitattributes"
       - "analysis_options.yaml"
       - "bricks/**"
       - "lib/**"
