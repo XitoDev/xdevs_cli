@@ -31,6 +31,18 @@ xdevs_cli manifest
 
 It returns a JSON document with commands, options, aliases, defaults, examples and exit codes. `create` and `feature` also accept `--json` and print exactly one JSON result line on stdout.
 
+An Agent Skill is included for assistants. Install it with:
+
+```sh
+dart run skills@ add https://github.com/XitoDev/xdevs_cli.git --all
+```
+
+Or, if `xdevs_cli` is a dependency of the project:
+
+```sh
+dart run skills@ get xdevs_cli --all
+```
+
 ## Create a project
 
 ```sh
