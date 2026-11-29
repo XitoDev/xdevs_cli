@@ -1,11 +1,8 @@
-import 'package:{{project_name.snakeCase()}}/features/sample/data/data.dart';
+import '../models/online_data.dart';
 
 class SampleDatasource {
-  // Simulate fetching data from an API or database
   Future<OnlineData> fetchOnlineData() async {
-    await Future<void>.delayed(
-      const Duration(seconds: 2),
-    ); // Simulate network delay
-    return OnlineData(data: 'Made with ❤️ by XitoDev');
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    return const OnlineData(data: 'Made with xdevs_cli');
   }
 }

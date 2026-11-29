@@ -6,7 +6,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:xdevs_cli/src/commands/create_feature_command.dart';
+import 'package:xdevs_cli/src/config/cli_options.dart';
 import 'package:xdevs_cli/src/core/mason_service.dart';
+import 'package:xdevs_cli/src/core/process_runner.dart';
 
 class _MockLogger extends Mock implements Logger {}
 
@@ -14,11 +16,14 @@ class _MockProgress extends Mock implements Progress {}
 
 class _MockMasonService extends Mock implements MasonService {}
 
+class _MockProcessRunner extends Mock implements ProcessRunner {}
+
 void main() {
   group('CreateFeatureCommand', () {
     late Logger logger;
     late Progress progress;
     late MasonService masonService;
+    late ProcessRunner processRunner;
     late CommandRunner<int> commandRunner;
     late Directory tempDir;
 
@@ -26,14 +31,29 @@ void main() {
       logger = _MockLogger();
       progress = _MockProgress();
       masonService = _MockMasonService();
+      processRunner = _MockProcessRunner();
 
       when(() => logger.progress(any())).thenReturn(progress);
+      when(
+        () => processRunner.addPackages(
+          workingDirectory: any(named: 'workingDirectory'),
+          packageNames: any(named: 'packageNames'),
+          devDependency: any(named: 'devDependency'),
+        ),
+      ).thenAnswer((_) async => ProcessResult(0, 0, '', ''));
+      when(
+        () => processRunner.runBuildRunner(
+          workingDirectory: any(named: 'workingDirectory'),
+        ),
+      ).thenAnswer((_) async => ProcessResult(0, 0, '', ''));
 
       when(
         () => masonService.generateFeatureModule(
           targetDirectory: any(named: 'targetDirectory'),
           projectName: any(named: 'projectName'),
           featureName: any(named: 'featureName'),
+          stateManagement: StateManagement.riverpod,
+          ui: UiStyle.adaptive,
         ),
       ).thenAnswer((_) async {});
 
@@ -41,6 +61,7 @@ void main() {
         logger: logger,
         commandName: 'feature',
         masonService: masonService,
+        processRunner: processRunner,
       );
 
       commandRunner = CommandRunner<int>('xdevs_cli', 'Test runner')
@@ -55,6 +76,7 @@ void main() {
 
     setUpAll(() {
       registerFallbackValue(Directory.current);
+      registerFallbackValue(const <String>[]);
     });
 
     void createValidProjectRoot(Directory dir) {
@@ -140,6 +162,8 @@ void main() {
           targetDirectory: any(named: 'targetDirectory'),
           projectName: 'valid_project',
           featureName: 'valid_name',
+          stateManagement: StateManagement.riverpod,
+          ui: UiStyle.adaptive,
         ),
       ).called(1);
       verify(
@@ -163,6 +187,8 @@ void main() {
           targetDirectory: any(named: 'targetDirectory'),
           projectName: 'valid_project',
           featureName: 'feature_one',
+          stateManagement: StateManagement.riverpod,
+          ui: UiStyle.adaptive,
         ),
       ).called(1);
       verify(
@@ -170,9 +196,11 @@ void main() {
           targetDirectory: any(named: 'targetDirectory'),
           projectName: 'valid_project',
           featureName: 'feature_two',
+          stateManagement: StateManagement.riverpod,
+          ui: UiStyle.adaptive,
         ),
       ).called(1);
-      verify(() => logger.info('Created 2 feature(s).')).called(1);
+      verify(() => logger.info('Created 2 features.')).called(1);
     });
 
     test('handles invalid feature names', () async {
@@ -191,6 +219,8 @@ void main() {
           targetDirectory: any(named: 'targetDirectory'),
           projectName: 'valid_project',
           featureName: 'valid_name',
+          stateManagement: StateManagement.riverpod,
+          ui: UiStyle.adaptive,
         ),
       ).called(1);
       verify(
@@ -224,6 +254,8 @@ void main() {
           targetDirectory: any(named: 'targetDirectory'),
           projectName: any(named: 'projectName'),
           featureName: any(named: 'featureName'),
+          stateManagement: StateManagement.riverpod,
+          ui: UiStyle.adaptive,
         ),
       );
       verify(
@@ -241,6 +273,8 @@ void main() {
           targetDirectory: any(named: 'targetDirectory'),
           projectName: any(named: 'projectName'),
           featureName: any(named: 'featureName'),
+          stateManagement: StateManagement.riverpod,
+          ui: UiStyle.adaptive,
         ),
       ).thenThrow(Exception('mason error'));
 
@@ -251,8 +285,8 @@ void main() {
         tempDir.path,
       ]);
 
-      // The command continues even on individual feature failure and returns success
-      expect(result, equals(ExitCode.success.code));
+      // El comando continúa con los demás features, pero termina con error.
+      expect(result, equals(ExitCode.software.code));
       verify(
         () => logger.err(
           any(that: contains('Failed to generate feature valid_name')),

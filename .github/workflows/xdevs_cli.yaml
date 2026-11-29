@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - ".github/workflows/xdevs_cli.yaml"
+      - ".gitattributes"
+      - "analysis_options.yaml"
+      - "bricks/**"
       - "lib/**"
       - "test/**"
       - "pubspec.yaml"
@@ -12,6 +15,9 @@ on:
       - main
     paths:
       - ".github/workflows/xdevs_cli.yaml"
+      - ".gitattributes"
+      - "analysis_options.yaml"
+      - "bricks/**"
       - "lib/**"
       - "test/**"
       - "pubspec.yaml"
@@ -20,18 +26,26 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Setup Dart
         uses: dart-lang/setup-dart@v1
         with:
-          sdk: "3.11.0"
+          sdk: "3.14.0"
 
       - name: Install Dependencies
         run: dart pub get
 
       - name: Verify Formatting
-        run: dart format --output=none --set-exit-if-changed .
+        run: dart format --output=none --set-exit-if-changed bin lib test
+
+      - name: Verify Bundles Are Up To Date
+        run: |
+          dart pub global activate mason_cli
+          dart pub global run mason_cli:mason bundle ./bricks/base_project -t dart -o ./lib/src/bundles
+          dart pub global run mason_cli:mason bundle ./bricks/feature_module -t dart -o ./lib/src/bundles
+          dart format lib/src/bundles
+          git diff --exit-code -- lib/src/bundles
 
       - name: Analyze Project
         run: dart analyze --fatal-infos

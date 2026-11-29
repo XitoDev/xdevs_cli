@@ -16,8 +16,15 @@ class CliConfigStore {
       return null;
     }
 
-    final rawJson = file.readAsStringSync();
-    return CliConfig.fromJson(jsonDecode(rawJson) as Map<String, dynamic>);
+    try {
+      final decoded = jsonDecode(file.readAsStringSync());
+      if (decoded is Map) {
+        return CliConfig.fromJson(Map<String, dynamic>.from(decoded));
+      }
+    } on FormatException {
+      return null;
+    }
+    return null;
   }
 
   Future<void> write(CliConfig config) async {

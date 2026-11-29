@@ -1,6 +1,6 @@
 name: xdevs_cli
 description: A Flutter Command-Line Interface for Flutter projects setup created by XitoDev.
-version: 0.0.1
+version: 0.1.0
 homepage: https://github.com/XitoDev/xdevs_cli
 repository: https://github.com/XitoDev/xdevs_cli
 issue_tracker: https://github.com/XitoDev/xdevs_cli/issues
