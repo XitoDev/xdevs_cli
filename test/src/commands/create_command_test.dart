@@ -8,6 +8,8 @@ import 'package:test/test.dart';
 import 'package:xdevs_cli/src/commands/create_command.dart';
 import 'package:xdevs_cli/src/config/cli_config.dart';
 import 'package:xdevs_cli/src/config/cli_config_store.dart';
+import 'package:xdevs_cli/src/config/cli_options.dart';
+import 'package:xdevs_cli/src/config/project_manifest.dart';
 import 'package:xdevs_cli/src/core/mason_service.dart';
 import 'package:xdevs_cli/src/core/process_runner.dart';
 
@@ -21,6 +23,8 @@ class _MockProcessRunner extends Mock implements ProcessRunner {}
 
 class _MockMasonService extends Mock implements MasonService {}
 
+class _MockProjectManifestStore extends Mock implements ProjectManifestStore {}
+
 void main() {
   group('CreateCommand', () {
     late Logger logger;
@@ -28,6 +32,7 @@ void main() {
     late CliConfigStore configStore;
     late ProcessRunner processRunner;
     late MasonService masonService;
+    late ProjectManifestStore manifestStore;
     late CommandRunner<int> commandRunner;
 
     setUp(() {
@@ -36,12 +41,15 @@ void main() {
       configStore = _MockCliConfigStore();
       processRunner = _MockProcessRunner();
       masonService = _MockMasonService();
+      manifestStore = _MockProjectManifestStore();
 
       when(() => logger.progress(any())).thenReturn(progress);
+      when(
+        () => manifestStore.write(any(), any()),
+      ).thenAnswer((_) {});
 
       when(() => configStore.read()).thenAnswer(
-        (_) async =>
-            const CliConfig(org: 'com.example', platforms: 'android,ios'),
+        (_) async => const CliConfig(platforms: 'android,ios'),
       );
 
       when(
@@ -58,6 +66,8 @@ void main() {
         () => masonService.generateBaseProject(
           targetDirectory: any(named: 'targetDirectory'),
           projectName: any(named: 'projectName'),
+          stateManagement: StateManagement.riverpod,
+          ui: UiStyle.adaptive,
         ),
       ).thenAnswer((_) async {});
 
@@ -80,6 +90,7 @@ void main() {
         configStore: configStore,
         processRunner: processRunner,
         masonService: masonService,
+        manifestStore: manifestStore,
       );
 
       commandRunner = CommandRunner<int>('xdevs_cli', 'Test runner')
@@ -88,6 +99,13 @@ void main() {
 
     setUpAll(() {
       registerFallbackValue(Directory.current);
+      registerFallbackValue(
+        const ProjectManifest(
+          projectName: 'project',
+          stateManagement: StateManagement.riverpod,
+          ui: UiStyle.adaptive,
+        ),
+      );
     });
 
     test('can be instantiated without explicit injected deps', () {
@@ -169,6 +187,8 @@ void main() {
         () => masonService.generateBaseProject(
           targetDirectory: any(named: 'targetDirectory'),
           projectName: 'valid_name',
+          stateManagement: StateManagement.riverpod,
+          ui: UiStyle.adaptive,
         ),
       ).called(1);
       verify(
@@ -191,6 +211,74 @@ void main() {
       ).called(1);
       verify(
         () => logger.success(any(that: contains('created successfully'))),
+      ).called(1);
+
+      tempDir.deleteSync(recursive: true);
+    });
+
+    test('accepts -s and --ui', () async {
+      final tempDir = Directory.systemTemp.createTempSync();
+      when(
+        () => masonService.generateBaseProject(
+          targetDirectory: any(named: 'targetDirectory'),
+          projectName: 'valid_name',
+          stateManagement: StateManagement.minimalMvn,
+          ui: UiStyle.cupertino,
+        ),
+      ).thenAnswer((_) async {});
+
+      final result = await commandRunner.run([
+        'create',
+        'valid_name',
+        '--directory',
+        tempDir.path,
+        '-s',
+        'minimal_mvn',
+        '--ui',
+        'cupertino',
+      ]);
+
+      expect(result, equals(ExitCode.success.code));
+      verify(
+        () => masonService.generateBaseProject(
+          targetDirectory: any(named: 'targetDirectory'),
+          projectName: 'valid_name',
+          stateManagement: StateManagement.minimalMvn,
+          ui: UiStyle.cupertino,
+        ),
+      ).called(1);
+
+      tempDir.deleteSync(recursive: true);
+    });
+
+    test('accepts --sm alias', () async {
+      final tempDir = Directory.systemTemp.createTempSync();
+      when(
+        () => masonService.generateBaseProject(
+          targetDirectory: any(named: 'targetDirectory'),
+          projectName: 'valid_name',
+          stateManagement: StateManagement.minimalMvn,
+          ui: UiStyle.adaptive,
+        ),
+      ).thenAnswer((_) async {});
+
+      final result = await commandRunner.run([
+        'create',
+        'valid_name',
+        '--directory',
+        tempDir.path,
+        '--sm',
+        'minimal_mvn',
+      ]);
+
+      expect(result, equals(ExitCode.success.code));
+      verify(
+        () => masonService.generateBaseProject(
+          targetDirectory: any(named: 'targetDirectory'),
+          projectName: 'valid_name',
+          stateManagement: StateManagement.minimalMvn,
+          ui: UiStyle.adaptive,
+        ),
       ).called(1);
 
       tempDir.deleteSync(recursive: true);
@@ -231,6 +319,8 @@ void main() {
         () => masonService.generateBaseProject(
           targetDirectory: any(named: 'targetDirectory'),
           projectName: any(named: 'projectName'),
+          stateManagement: StateManagement.riverpod,
+          ui: UiStyle.adaptive,
         ),
       ).thenThrow(Exception('mason error'));
 

@@ -1,7 +1,10 @@
 name: base_project
 description: Generates the base Flutter project structure.
 
-version: 0.1.0+1
+version: 0.2.0
+
+environment:
+  mason: any
 
 vars:
   project_name:
@@ -9,3 +12,23 @@ vars:
     description: Project name in snake_case.
     default: snow_app
     prompt: What is the project name?
+  is_riverpod:
+    type: boolean
+    description: Whether Riverpod is the selected state management.
+    default: true
+  is_minimal_mvn:
+    type: boolean
+    description: Whether minimal_mvn is the selected state management.
+    default: false
+  ui_material:
+    type: boolean
+    description: Whether the Material UI style is selected.
+    default: false
+  ui_cupertino:
+    type: boolean
+    description: Whether the Cupertino UI style is selected.
+    default: false
+  ui_adaptive:
+    type: boolean
+    description: Whether the adaptive UI style is selected.
+    default: true

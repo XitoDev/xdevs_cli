@@ -1,5 +1,5 @@
 class OnlineData {
-  OnlineData({required this.data});
+  const OnlineData({required this.data});
 
   final String data;
 }

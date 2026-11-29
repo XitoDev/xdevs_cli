@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppTheme {
   const AppTheme._();
@@ -6,7 +6,6 @@ class AppTheme {
   static ThemeData get light {
     return ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-      useMaterial3: true,
     );
   }
 }

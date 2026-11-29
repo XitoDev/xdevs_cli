@@ -1,27 +1,23 @@
+import 'dart:convert';
 import 'dart:io';
 
-import 'package:args/args.dart';
 import 'package:args/command_runner.dart';
-import 'package:mason/mason.dart';
 import 'package:mason_logger/mason_logger.dart';
 import 'package:path/path.dart' as p;
+import 'package:xdevs_cli/src/config/cli_config.dart';
 import 'package:xdevs_cli/src/config/cli_config_store.dart';
+import 'package:xdevs_cli/src/config/cli_options.dart';
+import 'package:xdevs_cli/src/config/project_manifest.dart';
 import 'package:xdevs_cli/src/core/mason_service.dart';
 import 'package:xdevs_cli/src/core/process_runner.dart';
 
 const commonDependencies = <String>[
-  'flutter_riverpod',
-  'dart_mappable',
   'go_router',
-  'riverpod_annotation',
+  'material_ui',
+  'cupertino_ui',
 ];
 
-const commonDevDependencies = <String>[
-  'build_runner',
-  'flutter_lints',
-  'dart_mappable_builder',
-  'riverpod_generator',
-];
+const commonDevDependencies = <String>['build_runner'];
 
 /// {@template create_command}
 /// Creates a new Flutter project using the current Flutter SDK and then
@@ -34,10 +30,12 @@ class CreateCommand extends Command<int> {
     CliConfigStore? configStore,
     ProcessRunner? processRunner,
     MasonService? masonService,
+    ProjectManifestStore? manifestStore,
   }) : _logger = logger,
        _configStore = configStore ?? CliConfigStore(),
        _processRunner = processRunner ?? const ProcessRunner(),
-       _masonService = masonService ?? const MasonService() {
+       _masonService = masonService ?? const MasonService(),
+       _manifestStore = manifestStore ?? const ProjectManifestStore() {
     argParser
       ..addOption(
         'directory',
@@ -57,13 +55,32 @@ class CreateCommand extends Command<int> {
         'org',
         abbr: 'o',
         help: 'Reverse-domain organization name.',
-      );
+      )
+      ..addOption(
+        'state-management',
+        abbr: 's',
+        help: 'State management: riverpod or minimal_mvn.',
+        allowed: ['riverpod', 'minimal_mvn'],
+      )
+      ..addOption(
+        'sm',
+        help: 'Alias for --state-management.',
+        allowed: ['riverpod', 'minimal_mvn'],
+      )
+      ..addOption(
+        'ui',
+        help: 'UI style: material, cupertino or adaptive.',
+        allowed: ['material', 'cupertino', 'adaptive'],
+      )
+      ..addFlag('json', help: 'Emit a single JSON result on stdout.');
   }
 
   final Logger _logger;
   final CliConfigStore _configStore;
   final ProcessRunner _processRunner;
   final MasonService _masonService;
+  final ProjectManifestStore _manifestStore;
+  final Map<String, dynamic> _result = <String, dynamic>{};
 
   @override
   String get description =>
@@ -73,27 +90,54 @@ class CreateCommand extends Command<int> {
   String get name => 'create';
 
   @override
-  String get invocation => 'xdevs_cli create <project_name>';
+  String get invocation => 'xdevs_cli create <project_name> [options]';
+
+  @override
+  String get usage {
+    const examples = '''
+Examples:
+  xdevs_cli create my_app
+  xdevs_cli create my_app --state-management minimal_mvn --ui adaptive
+  xdevs_cli create my_app -s riverpod --ui material --json
+''';
+    final base = super.usage;
+    return '$base\n$examples';
+  }
 
   @override
   Future<int> run() async {
+    final json = argResults?['json'] == true;
+    if (json) _logger.level = Level.quiet;
+    final exitCode = await _create();
+    if (json) {
+      stdout.writeln(
+        jsonEncode(<String, dynamic>{
+          'command': name,
+          'exitCode': exitCode,
+          ..._result,
+        }),
+      );
+    }
+    return exitCode;
+  }
+
+  Future<int> _create() async {
     final projectName = argResults?.rest.isNotEmpty == true
         ? argResults!.rest.first
         : null;
     if (projectName == null || projectName.trim().isEmpty) {
-      _logger
-        ..err('Missing required argument: <project_name>.')
-        ..info(usage);
-      return ExitCode.usage.code;
+      return _fail(
+        'Missing required argument: <project_name>.',
+        showUsage: true,
+      );
     }
 
     final normalizedProjectName = projectName.trim();
     if (!_isValidProjectName(normalizedProjectName)) {
-      _logger.err(
+      return _fail(
         'Invalid project name "$normalizedProjectName". '
         'Use lowercase snake_case.',
       );
-      return ExitCode.usage.code;
     }
 
     final directoryArg = _stringArg('directory');
@@ -102,28 +146,45 @@ class CreateCommand extends Command<int> {
         : Directory(p.normalize(directoryArg));
 
     if (!baseDirectory.existsSync()) {
-      _logger.err('Base directory does not exist: ${baseDirectory.path}');
-      return ExitCode.usage.code;
+      return _fail('Base directory does not exist: ${baseDirectory.path}');
     }
 
-    final existingConfig = await _configStore.read();
-    final org = _stringArg('org') ?? existingConfig?.org ?? 'com.example';
-    final platforms =
-        _stringArg('platforms') ??
-        existingConfig?.platforms ??
-        'android,ios,linux,macos,web,windows';
+    final config = await _configStore.read() ?? const CliConfig();
+    final org = _stringArg('org') ?? config.org;
+    final platforms = _stringArg('platforms') ?? config.platforms;
     final description =
         _stringArg('description') ??
         'A new Flutter project made with xdevs-cli.';
 
+    for (final MapEntry(:key, :value) in <String, String>{
+      'org': org,
+      'platforms': platforms,
+      'description': description,
+    }.entries) {
+      if (value.contains(RegExp(r'[&|<>^"`$]'))) {
+        return _fail('Invalid characters in --$key: $value');
+      }
+    }
+
+    final stateManagement =
+        stateManagementFrom(
+          _stringArg('state-management') ?? _stringArg('sm'),
+        ) ??
+        config.stateManagement;
+    final ui = uiStyleFrom(_stringArg('ui')) ?? config.ui;
+
     final targetDirectory = Directory(
       p.normalize(p.join(baseDirectory.path, normalizedProjectName)),
     );
-
     if (targetDirectory.existsSync()) {
-      _logger.err('Target directory already exists: ${targetDirectory.path}');
-      return ExitCode.usage.code;
+      return _fail('Target directory already exists: ${targetDirectory.path}');
     }
+
+    _result
+      ..['projectName'] = normalizedProjectName
+      ..['path'] = targetDirectory.path
+      ..['stateManagement'] = stateManagement.value
+      ..['ui'] = ui.value;
 
     final createProgress = _logger.progress('Creating Flutter project');
     final createResult = await _processRunner.createFlutterProject(
@@ -135,8 +196,10 @@ class CreateCommand extends Command<int> {
     );
     if (createResult.exitCode != ExitCode.success.code) {
       createProgress.fail();
-      _logger.err(_processError(createResult, 'flutter create failed.'));
-      return createResult.exitCode;
+      return _fail(
+        _processError(createResult, 'flutter create failed.'),
+        code: createResult.exitCode,
+      );
     }
     createProgress.complete('Created $normalizedProjectName');
 
@@ -145,52 +208,60 @@ class CreateCommand extends Command<int> {
       await _masonService.generateBaseProject(
         targetDirectory: targetDirectory,
         projectName: normalizedProjectName,
+        stateManagement: stateManagement,
+        ui: ui,
+      );
+      _manifestStore.write(
+        targetDirectory,
+        ProjectManifest(
+          projectName: normalizedProjectName,
+          stateManagement: stateManagement,
+          ui: ui,
+        ),
       );
     } on Exception catch (error) {
       templateProgress.fail();
-      _logger.err('Failed to apply template: $error');
-      return ExitCode.software.code;
+      return _fail(
+        'Failed to apply template: $error',
+        code: ExitCode.software.code,
+      );
     }
     templateProgress.complete('Applied project template');
 
-    final dependenciesProgress = _logger.progress(
-      'Adding common dependencies',
-    );
-    final dependenciesResult = await _processRunner.addPackages(
-      workingDirectory: targetDirectory.path,
-      packageNames: commonDependencies,
-    );
-    if (dependenciesResult.exitCode != ExitCode.success.code) {
-      dependenciesProgress.fail();
-      _logger.err(
-        _processError(
-          dependenciesResult,
-          'flutter pub add failed for dependencies.',
-        ),
-      );
-      return dependenciesResult.exitCode;
-    }
-    dependenciesProgress.complete('Added common dependencies');
+    final dependencies = <String>[
+      ...commonDependencies,
+      if (stateManagement == StateManagement.riverpod) ...<String>[
+        'dart_mappable',
+        'flutter_riverpod',
+        'riverpod_annotation',
+      ] else
+        'minimal_mvn',
+    ];
+    final devDependencies = <String>[
+      ...commonDevDependencies,
+      if (stateManagement == StateManagement.riverpod) ...<String>[
+        'dart_mappable_builder',
+        'riverpod_generator',
+      ],
+    ];
 
-    final devDependenciesProgress = _logger.progress(
-      'Adding common dev dependencies',
+    final dependenciesResult = await _addPackages(
+      'Adding dependencies',
+      targetDirectory,
+      dependencies,
+      false,
     );
-    final devDependenciesResult = await _processRunner.addPackages(
-      workingDirectory: targetDirectory.path,
-      packageNames: commonDevDependencies,
-      devDependency: true,
+    if (dependenciesResult != ExitCode.success.code) return dependenciesResult;
+
+    final devDependenciesResult = await _addPackages(
+      'Adding dev dependencies',
+      targetDirectory,
+      devDependencies,
+      true,
     );
-    if (devDependenciesResult.exitCode != ExitCode.success.code) {
-      devDependenciesProgress.fail();
-      _logger.err(
-        _processError(
-          devDependenciesResult,
-          'flutter pub add failed for dev dependencies.',
-        ),
-      );
-      return devDependenciesResult.exitCode;
+    if (devDependenciesResult != ExitCode.success.code) {
+      return devDependenciesResult;
     }
-    devDependenciesProgress.complete('Added common dev dependencies');
 
     final buildRunnerProgress = _logger.progress('Running build_runner');
     final buildRunnerResult = await _processRunner.runBuildRunner(
@@ -198,8 +269,10 @@ class CreateCommand extends Command<int> {
     );
     if (buildRunnerResult.exitCode != ExitCode.success.code) {
       buildRunnerProgress.fail();
-      _logger.err(_processError(buildRunnerResult, 'build_runner failed.'));
-      return buildRunnerResult.exitCode;
+      return _fail(
+        _processError(buildRunnerResult, 'build_runner failed.'),
+        code: buildRunnerResult.exitCode,
+      );
     }
     buildRunnerProgress.complete('Generated code');
 
@@ -208,27 +281,50 @@ class CreateCommand extends Command<int> {
       ..info('Next steps:')
       ..info('  cd ${targetDirectory.path}')
       ..info('  flutter run')
-      ..info('')
-      ..info('  # Create a new feature inside the project:')
-      ..info('  xdevs_cli feature <feature_name>')
-      ..info('  # Short alias:')
-      ..info('  xdevs_cli f <feature_name>');
+      ..info('  xdevs_cli feature <feature_name>');
     return ExitCode.success.code;
   }
 
-  bool _isValidProjectName(String value) {
-    return RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(value);
+  Future<int> _addPackages(
+    String label,
+    Directory directory,
+    List<String> packages,
+    bool devDependency,
+  ) async {
+    final progress = _logger.progress(label);
+    final result = await _processRunner.addPackages(
+      workingDirectory: directory.path,
+      packageNames: packages,
+      devDependency: devDependency,
+    );
+    if (result.exitCode != ExitCode.success.code) {
+      progress.fail();
+      return _fail(
+        _processError(result, 'flutter pub add failed for $label.'),
+        code: result.exitCode,
+      );
+    }
+    progress.complete(label);
+    return ExitCode.success.code;
   }
+
+  int _fail(
+    String message, {
+    bool showUsage = false,
+    int? code,
+  }) {
+    _result['error'] = message;
+    _logger.err(message);
+    if (showUsage) _logger.info(usage);
+    return code ?? ExitCode.usage.code;
+  }
+
+  bool _isValidProjectName(String value) =>
+      RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(value);
 
   String? _stringArg(String name) {
-    return _stringArgFrom(argResults, name);
-  }
-
-  String? _stringArgFrom(ArgResults? results, String name) {
-    final value = results?[name] as String?;
-    if (value == null || value.trim().isEmpty) {
-      return null;
-    }
+    final value = argResults?[name] as String?;
+    if (value == null || value.trim().isEmpty) return null;
     return value.trim();
   }
 

@@ -5,6 +5,7 @@ import 'package:test/test.dart';
 import 'package:xdevs_cli/src/commands/config_command.dart';
 import 'package:xdevs_cli/src/config/cli_config.dart';
 import 'package:xdevs_cli/src/config/cli_config_store.dart';
+import 'package:xdevs_cli/src/config/cli_options.dart';
 
 class _MockLogger extends Mock implements Logger {}
 
@@ -30,7 +31,13 @@ void main() {
       });
 
       commandRunner = CommandRunner<int>('xdevs_cli', 'Test runner')
-        ..addCommand(ConfigCommand(logger: logger, configStore: configStore));
+        ..addCommand(
+          ConfigCommand(
+            logger: logger,
+            configStore: configStore,
+            hasTerminal: () => false,
+          ),
+        );
     });
 
     setUpAll(() {
@@ -42,31 +49,18 @@ void main() {
       expect(command, isNotNull);
     });
 
-    test('prompts for defaults when no arguments provided', () async {
-      when(
-        () => logger.prompt('Default org', defaultValue: 'com.example'),
-      ).thenReturn('com.test');
-      when(
-        () => logger.prompt(
-          'Default platforms',
-          defaultValue: 'android,ios,linux,macos,web,windows',
-        ),
-      ).thenReturn('ios');
+    test(
+      'returns usage when no terminal and no arguments are provided',
+      () async {
+        final result = await commandRunner.run(['config']);
 
-      final result = await commandRunner.run(['config']);
-
-      expect(result, equals(ExitCode.success.code));
-      verify(
-        () => configStore.write(
-          any(
-            that: isA<CliConfig>()
-                .having((c) => c.org, 'org', 'com.test')
-                .having((c) => c.platforms, 'platforms', 'ios'),
-          ),
-        ),
-      ).called(1);
-      verify(() => logger.success('Defaults saved.')).called(1);
-    });
+        expect(result, equals(ExitCode.usage.code));
+        verify(
+          () => logger.err(any(that: contains('No terminal detected'))),
+        ).called(1);
+        verifyNever(() => configStore.write(any()));
+      },
+    );
 
     test('uses provided arguments and skips prompts', () async {
       final result = await commandRunner.run([
@@ -92,30 +86,38 @@ void main() {
       );
     });
 
-    test('reads existing config for prompt defaults', () async {
-      when(() => configStore.read()).thenAnswer(
-        (_) async => const CliConfig(org: 'com.old', platforms: 'web'),
-      );
+    test(
+      'keeps existing defaults when only new options are provided',
+      () async {
+        when(() => configStore.read()).thenAnswer(
+          (_) async => const CliConfig(org: 'com.old', platforms: 'web'),
+        );
 
-      when(
-        () => logger.prompt('Default org', defaultValue: 'com.old'),
-      ).thenReturn('com.old');
-      when(
-        () => logger.prompt('Default platforms', defaultValue: 'web'),
-      ).thenReturn('web');
+        final result = await commandRunner.run([
+          'config',
+          '--state-management',
+          'minimal_mvn',
+          '--ui',
+          'material',
+        ]);
 
-      final result = await commandRunner.run(['config']);
-
-      expect(result, equals(ExitCode.success.code));
-      verify(
-        () => configStore.write(
-          any(
-            that: isA<CliConfig>()
-                .having((c) => c.org, 'org', 'com.old')
-                .having((c) => c.platforms, 'platforms', 'web'),
+        expect(result, equals(ExitCode.success.code));
+        verify(
+          () => configStore.write(
+            any(
+              that: isA<CliConfig>()
+                  .having((c) => c.org, 'org', 'com.old')
+                  .having((c) => c.platforms, 'platforms', 'web')
+                  .having(
+                    (c) => c.stateManagement.value,
+                    'stateManagement',
+                    'minimal_mvn',
+                  )
+                  .having((c) => c.ui.value, 'ui', 'material'),
+            ),
           ),
-        ),
-      ).called(1);
-    });
+        ).called(1);
+      },
+    );
   });
 }

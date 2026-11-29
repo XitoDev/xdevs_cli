@@ -18,7 +18,7 @@ class ProcessRunner {
         executable,
         arguments,
         workingDirectory: workingDirectory,
-        runInShell: true,
+        runInShell: Platform.isWindows,
       );
     } on ProcessException catch (error) {
       return ProcessResult(

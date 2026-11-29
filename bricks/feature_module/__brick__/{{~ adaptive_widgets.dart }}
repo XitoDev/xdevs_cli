@@ -1,0 +1,53 @@
+Widget _indicator() {
+{{#ui_cupertino}}
+  return const cupertino.CupertinoActivityIndicator();
+{{/ui_cupertino}}
+{{^ui_cupertino}}
+  return const material.CircularProgressIndicator();
+{{/ui_cupertino}}
+}
+
+Widget _message(String text) {
+{{#ui_cupertino}}
+  return cupertino.Text(text);
+{{/ui_cupertino}}
+{{^ui_cupertino}}
+  return material.Text(text);
+{{/ui_cupertino}}
+}
+
+class _AdaptiveScaffold extends StatelessWidget {
+  const _AdaptiveScaffold({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+{{#ui_adaptive}}
+    final isCupertino = defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS;
+    if (isCupertino) {
+      return cupertino.CupertinoPageScaffold(
+        navigationBar: const cupertino.CupertinoNavigationBar(
+          middle: Text('xdevs_cli'),
+        ),
+        child: child,
+      );
+    }
+{{/ui_adaptive}}
+{{#ui_cupertino}}
+    return cupertino.CupertinoPageScaffold(
+      navigationBar: const cupertino.CupertinoNavigationBar(
+        middle: Text('xdevs_cli'),
+      ),
+      child: child,
+    );
+{{/ui_cupertino}}
+{{^ui_cupertino}}
+    return material.Scaffold(
+      appBar: material.AppBar(title: const Text('xdevs_cli')),
+      body: child,
+    );
+{{/ui_cupertino}}
+  }
+}
