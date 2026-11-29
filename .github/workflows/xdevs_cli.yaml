@@ -10,6 +10,7 @@ on:
       - "lib/**"
       - "test/**"
       - "pubspec.yaml"
+      - "skills/**"
   push:
     branches:
       - main
@@ -21,6 +22,7 @@ on:
       - "lib/**"
       - "test/**"
       - "pubspec.yaml"
+      - "skills/**"
 
 jobs:
   build:

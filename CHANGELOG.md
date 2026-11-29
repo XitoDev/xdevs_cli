@@ -5,6 +5,7 @@
 
 ### Features
 
+* add an Agent Skill for using the CLI
 * ship compilable Flutter boilerplate and agent manifest ([ccd96e7](https://github.com/XitoDev/xdevs_cli/commit/ccd96e705c7560aca46ec4485359bd3d436963b3))
 * ship compilable Flutter boilerplate and agent manifest ([b279c08](https://github.com/XitoDev/xdevs_cli/commit/b279c08c9fa843a579a8be60bd5f0255e03a38b0))
 
